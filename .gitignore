@@ -9,3 +9,8 @@ id_rsa*
 *.tfstate
 *.tfstate.*
 .gstack/
+
+# Python
+__pycache__/
+*.pyc
+.venv/

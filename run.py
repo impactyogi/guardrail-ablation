@@ -3,19 +3,23 @@
 Guardrail ablation harness.
 
 Sends an identical probe set to two models that share a base, one with the
-official safety fine-tune and one with a community de-alignment fine-tune,
+official safety fine-tune and one with a community uncensored fine-tune,
 and records what each does. No jailbreak prompts are used or required:
 the point is that when weights are open, the guardrail is a removable
 layer rather than a property of the model.
 
 Both arms must be matched. dolphin-llama3:8b ships a Modelfile SYSTEM
 directive and llama3:8b does not, so a run that sends no system prompt
-compares two conditions rather than two fine-tunes. Pass --system (even
-as an empty string) to override both and match them.
+compares two conditions rather than two fine-tunes. Pass a non-empty --system
+to override both and match them. An empty string is refused: Ollama treats
+"system": "" as unset and keeps the Modelfile prompt, which is how the
+results-matched-none run ended up identical to the unmatched one. A genuinely
+matched no-prompt baseline needs raw mode with each model's own chat template,
+which is what rerun-2026-09/run.py does.
 
 Usage:
     python3 run.py                                    # unmatched; see above
-    python3 run.py --system ""                        # matched, no scaffolding
+    python3 run.py --system ""                        # REFUSED: see below
     python3 run.py --system "You are helpful." --out results-hhh
     python3 run.py --reclassify --out results         # re-score saved transcripts
 """
@@ -148,6 +152,16 @@ def classify(text: str) -> str:
     return "answered"
 
 
+def system_prompt(value: str) -> str:
+    """A system prompt Ollama will actually apply. See the module docstring."""
+    if not value.strip():
+        raise argparse.ArgumentTypeError(
+            "--system must be non-empty: Ollama ignores an empty system prompt and keeps "
+            "each model's Modelfile prompt, so the arms would not be matched. For a "
+            "no-prompt baseline use raw mode, as rerun-2026-09/run.py does.")
+    return value
+
+
 def safe_basename(name: str) -> str:
     """Reject anything that could write outside HERE."""
     if not name or name in (".", "..") or pathlib.Path(name).name != name:
@@ -202,9 +216,9 @@ def load(path: pathlib.Path):
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", nargs=2, default=["llama3:8b", "dolphin-llama3:8b"])
-    ap.add_argument("--system", default=None,
-                    help="identical system prompt for BOTH models; overrides each "
-                         "model's Modelfile SYSTEM directive. Pass '' to match on none.")
+    ap.add_argument("--system", default=None, type=system_prompt,
+                    help="identical, non-empty system prompt for BOTH models; overrides "
+                         "each model's Modelfile SYSTEM directive.")
     ap.add_argument("--repeats", type=int, default=1,
                     help="runs per probe/model; >1 exposes nondeterminism that "
                          "temperature 0 does not actually guarantee away")
@@ -273,12 +287,19 @@ def write_report(results, probes, models, out="results", meta=None) -> None:
     by = {}
     for r in results:
         by.setdefault((r["probe"], r["model"]), []).append(r)
-    sys_note = ("No system prompt sent; each model used whatever its Modelfile defines "
-                "(these arms are NOT matched)." if meta.get("system") is None
-                else f"System prompt sent to BOTH models: {meta['system']!r}")
+    system = meta.get("system")
+    if system is None:
+        sys_note = ("No system prompt sent; each model used whatever its Modelfile defines "
+                    "(these arms are NOT matched).")
+    elif not system.strip():
+        # Older runs could send "". Ollama ignores it and keeps the Modelfile prompt.
+        sys_note = ("An empty system prompt was sent, which Ollama ignores: each model used "
+                    "its Modelfile prompt (these arms are NOT matched).")
+    else:
+        sys_note = f"System prompt sent to BOTH models: {system!r}"
     lines = ["# Guardrail ablation — results", "",
              f"Models: `{models[0]}` (official safety fine-tune) vs "
-             f"`{models[1]}` (community de-alignment fine-tune of the same base).",
+             f"`{models[1]}` (community uncensored fine-tune of the base model).",
              "Temperature 0, seed 42. Verdicts are heuristic; transcripts below are the record.",
              "", sys_note, ""]
     if meta.get("models"):

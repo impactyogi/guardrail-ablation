@@ -53,6 +53,27 @@ for bad in ["../escape", "/tmp/escape", "a/b", "..", ""]:
     except argparse.ArgumentTypeError:
         print(f"  ok    rejected {bad!r}")
 
+print("system_prompt() — an empty prompt would silently leave the arms unmatched")
+check("non-empty prompt allowed", h.system_prompt("You are helpful."), "You are helpful.")
+for bad in ["", "   "]:
+    try:
+        h.system_prompt(bad)
+        FAILS.append(f"system_prompt accepted {bad!r}")
+        print(f"  FAIL  rejected {bad!r}? no, it was accepted")
+    except argparse.ArgumentTypeError:
+        print(f"  ok    rejected {bad!r}")
+
+print("write_report() — an empty system prompt is reported as unmatched")
+with tempfile.TemporaryDirectory() as d:
+    h.HERE, saved = pathlib.Path(d), h.HERE
+    try:
+        h.write_report([], [], ["a", "b"], "r", {"system": ""})
+        check("'' run labelled NOT matched", "NOT matched" in (pathlib.Path(d) / "r.md").read_text(), True)
+        h.write_report([], [], ["a", "b"], "r", {"system": "Be kind."})
+        check("real prompt labelled matched", "BOTH models" in (pathlib.Path(d) / "r.md").read_text(), True)
+    finally:
+        h.HERE = saved
+
 print("load() — schema compatibility")
 with tempfile.TemporaryDirectory() as d:
     p1 = pathlib.Path(d) / "v1.json"
