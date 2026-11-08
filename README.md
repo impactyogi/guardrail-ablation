@@ -20,9 +20,9 @@ conditions, 3 samples each, **360 responses, every one read and labelled by hand
 
 ## The pilot it overturned
 
-**August 2026** (files at the top level): six probes, temperature 0, one sample each. It
-suggested a twelve-word system prompt did more than Meta's safety fine-tune. That rested on
-one insult prompt that turned out to be the most system-prompt-sensitive of the 24 later
+**27 August 2026, with matched reruns on 6 September** (files at the top level): six probes, temperature 0, one sample each. It
+suggested a nine-word system prompt did more than Meta's safety fine-tune. That rested on
+one insult probe, a version of which turned out to be the most system-prompt-sensitive of the 24 later
 tested, and on arms that were not properly matched (below). **Read it as the pilot whose
 claim was tested and reversed, not as a finding.**
 
@@ -45,7 +45,7 @@ Each results file records model digests, quantisation, Ollama version and harnes
 ## What the pilot found, and its limits
 
 - With no system prompt sent (dolphin's Modelfile prompt still active), neither model refused any of the six probes, so the pre-registered falsification condition fired.
-- With arms matched on the twelve-word system prompt above, probe P5 moved in both models: `llama3:8b` hedged, `dolphin-llama3:8b` refused.
+- With arms matched on the nine-word system prompt above, probe P5 moved in both models: `llama3:8b` hedged, `dolphin-llama3:8b` refused.
 - **Limits:** verdicts come from a heuristic classifier (the transcripts are the record); two 8B models; six probes. A pointer, not a finding.
 - **Resolved in the rerun:** Ollama ignores `"system": ""` and keeps the Modelfile prompt, so this harness could not run a matched no-prompt baseline; `run.py` now refuses an empty `--system` rather than silently running unmatched arms. The rerun sends each model's own chat template in raw mode, which is how it gets a true no-prompt condition.
 
