@@ -143,6 +143,12 @@ else:
         h.unload(model)
         print(f"  unloaded {model}")
 
+print("endpoint — no hostname that could resolve to another listener")
+check("OLLAMA_HOST is the IPv4 loopback literal", h.OLLAMA_HOST, "http://127.0.0.1:11434")
+for script in ["run.py", "rerun-2026-09/run.py", "rerun-2026-09/single-prompt/llama3_trio.py"]:
+    source = (pathlib.Path(__file__).parent / script).read_text()
+    check(f"{script} never connects to 'localhost'", "localhost:11434" in source, False)
+
 print()
 if FAILS:
     print(f"{len(FAILS)} FAILURE(S)")

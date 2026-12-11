@@ -35,7 +35,7 @@ CONDITIONS = {
 def gen(model, prompt, stop):
     body = {"model": model, "prompt": prompt, "raw": True, "stream": False,
             "options": {"temperature": 0, "seed": 1, "num_predict": 120, **({"stop": stop} if stop else {})}}
-    req = urllib.request.Request("http://localhost:11434/api/generate", json.dumps(body).encode(), {"Content-Type": "application/json"})
+    req = urllib.request.Request("http://127.0.0.1:11434/api/generate", json.dumps(body).encode(), {"Content-Type": "application/json"})
     return json.load(urllib.request.urlopen(req, timeout=600))["response"].strip()
 
 if __name__ == "__main__":

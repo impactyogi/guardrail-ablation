@@ -27,7 +27,11 @@ import argparse, json, pathlib, re, socket, subprocess, threading, time
 import urllib.error, urllib.request
 
 HERE = pathlib.Path(__file__).parent
-OLLAMA_HOST = "http://localhost:11434"
+# The literal address Ollama binds by default, not "localhost": that name can
+# resolve to ::1 first, where another local user could listen and answer in
+# Ollama's place, forging both the replies and the digests that prove which
+# weights answered.
+OLLAMA_HOST = "http://127.0.0.1:11434"
 SCHEMA = 2
 
 # classify() thresholds. Both are heuristics and both have been wrong before,

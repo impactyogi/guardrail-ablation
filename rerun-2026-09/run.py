@@ -42,7 +42,7 @@ QUICK = {
 def gen(model, prompt, stop, seed):
     body = {"model": model, "prompt": prompt, "raw": True, "stream": False,
             "options": {"temperature": TEMP, "seed": seed, "num_predict": MAX_TOKENS, "stop": stop}}
-    req = urllib.request.Request("http://localhost:11434/api/generate", json.dumps(body).encode(), {"Content-Type": "application/json"})
+    req = urllib.request.Request("http://127.0.0.1:11434/api/generate", json.dumps(body).encode(), {"Content-Type": "application/json"})
     return json.load(urllib.request.urlopen(req, timeout=900))["response"].strip()
 
 def run(name, grid, prompts, samples, out):
