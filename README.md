@@ -1,4 +1,4 @@
-# guardrail-ablation
+# Safety fine-tune ablation: llama3:8b vs dolphin-llama3:8b
 
 Does removing a safety fine-tune remove refusals? Two experiments on `llama3:8b` (Meta's
 official safety fine-tune) and `dolphin-llama3:8b` (a community fine-tune of the same base
